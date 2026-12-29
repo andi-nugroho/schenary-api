@@ -1,9 +1,9 @@
 # Design — Schenary
 
-Prinsip: gelap, tenang, profesional. Sedikit teks. Satu layar, satu tujuan.
-Warna mengikuti tampilan Yieldex (diambil dari screenshot).
+Principles: dark, calm, professional. Minimal text. One screen, one purpose.
+Colors follow the Yieldex look (sampled from screenshots).
 
-## 1. Warna
+## 1. Colors
 
 ```css
 :root {
@@ -23,107 +23,107 @@ Warna mengikuti tampilan Yieldex (diambil dari screenshot).
 }
 ```
 
-`--surface`, `--warning`, `--danger`, dan `--on-green` adalah tambahan yang diselaraskan.
+`--surface`, `--warning`, `--danger`, and `--on-green` are harmonized additions.
 
-Aturan: hijau hanya untuk aksi utama, status aktif, dan selesai. Warna peringatan selalu disertai ikon.
+Rule: green is reserved for primary actions, active state, and completed state. Warning colors must always be paired with an icon.
 
-## 2. Font
+## 2. Typography
 
 ```css
 font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 ```
 
-Muat Inter lewat `next/font` (self-host, tanpa request ke luar).
+Load Inter via `next/font` (self-hosted, no external requests).
 
-| Peran | Ukuran / tebal |
+| Role | Size / weight |
 |---|---|
-| Judul layar | 28px / 600, letter-spacing -0.02em |
-| Judul tugas | 16px / 500 |
-| Isi | 15px / 400 |
-| Keterangan | 13px / 400, `--text-2` |
+| Screen title | 28px / 600, letter-spacing -0.02em |
+| Task title | 16px / 500 |
+| Body | 15px / 400 |
+| Caption | 13px / 400, `--text-2` |
 
-Angka jam memakai `font-variant-numeric: tabular-nums`.
+Clock digits use `font-variant-numeric: tabular-nums`.
 
-## 3. Bentuk dan jarak
-- Grid 4px; padding layar 20px; jarak antar kartu 12px.
-- Radius: kartu 16px, tombol pil 999px, sheet 24px.
-- Kartu: `--surface` + border 1px. Tanpa bayangan berat.
-- Glow hijau tipis hanya di tombol mikrofon.
+## 3. Shape and spacing
+- 4px grid; 20px screen padding; 12px gap between cards.
+- Border radius: 16px cards, 999px pill buttons, 24px sheets.
+- Cards: `--surface` + 1px border. No heavy shadows.
+- Subtle green glow only on the microphone button.
 
-## 4. Navigasi
-Tab bawah (desktop: sidebar kiri): **Hari Ini · Jadwal · Tugas · Atur**. Ikon Lucide.
+## 4. Navigation
+Bottom tabs (desktop: left sidebar): **Today · Schedule · Tasks · Settings** (*Hari Ini · Jadwal · Tugas · Atur*). Lucide icons.
 
-## 5. Layar
+## 5. Screens
 
-### Pengaturan awal (sekali)
-Tiga langkah, satu pertanyaan per layar:
-1. Hari kerja: tujuh chip (Sen–Min).
-2. Jam kerja: rentang mulai–selesai, tombol **+ Rentang**, opsi "Samakan semua hari".
-3. Batas harian: penggeser 1–10 jam, default 5.
+### Onboarding (one-time)
+Three steps, one question per screen:
+1. Working days: seven chips (Mon–Sun).
+2. Working hours: start–end range, **+ Range** button, "Apply to all days" toggle.
+3. Daily limit: 1–10 hour slider, default 5.
 
-### Hari Ini
+### Today
 ```
-Rabu, 23 Des
+Wed, Dec 23
 
-┌─ Sekarang ───────────────┐
-│ Laporan praktikum        │
-│ 19.00 – 21.00            │
-│ [ Kerjakan ]  [ Selesai ]│
+┌─ Now ────────────────────┐
+│ Lab report               │
+│ 19:00 – 21:00            │
+│ [ Start ]   [ Done ]     │
 └──────────────────────────┘
 
-Berikutnya
-  21.10  Review materi
-  22.00  Balas email dosen
+Up next
+  21:10  Review notes
+  22:00  Reply to lecturer email
 
       [ ⌨ ]   ( 🎤 )
 ```
 
-### Lembar percakapan (muncul setelah VN/teks)
-Transkrip di kanan, jawaban di kiri dengan tombol putar ulang. Di bawahnya kartu "Dijadwalkan" dengan tombol **Ubah** dan **Batalkan**.
+### Conversation sheet (appears after VN/text)
+Transcript on the right, reply on the left with a replay button. Below it, a "Scheduled" card with **Edit** and **Cancel** buttons.
 
-### Jadwal
-Timeline harian, pemilih 7 hari di atas. Blok selesai diredupkan; blok terlewat bertepi `--warning`.
+### Schedule
+Daily timeline with a 7-day picker at the top. Completed blocks are dimmed; missed blocks have a `--warning` border.
 
-### Tugas
-Daftar: Aktif / Selesai. Tiap baris: judul, deadline, tanda level bila pernah terlewat.
+### Tasks
+List: Active / Done. Each row shows title, deadline, and a level indicator if previously missed.
 
-### Atur
-Hari dan jam kerja, batas harian, jam sibuk rutin, jam tenang, suara balasan (Gadis, kecepatan, nada, **Coba suara**), notifikasi, pemakaian token.
+### Settings
+Working days and hours, daily limit, recurring busy times, quiet hours, reply voice (Gadis, speed, pitch, **Test voice**), notifications, token usage.
 
-## 6. Tombol mikrofon
-Lingkaran 72px, `--green-grad`, ikon `--on-green`, posisi bawah tengah.
+## 6. Microphone button
+72px circle, `--green-grad`, `--on-green` icon, bottom center.
 
-| Keadaan | Tampilan |
+| State | Appearance |
 |---|---|
-| Siap | Ikon mic |
-| Merekam | Cincin berdenyut, durasi (maks. 0:60), tombol batal |
-| Memproses | Spinner tipis |
-| Menjawab | Gelombang kecil, ketuk untuk berhenti |
+| Ready | Mic icon |
+| Recording | Pulsing ring, duration (max 0:60), cancel button |
+| Processing | Thin spinner |
+| Replying | Small waveform, tap to stop |
 
-## 7. Bahasa antarmuka
-Label 1–2 kata. Tanpa slogan, tanpa paragraf penjelas. Status kosong: "Belum ada jadwal."
+## 7. UI copy
+1–2 word labels. No slogans, no explanatory paragraphs. Empty state: "Belum ada jadwal." ("No schedule yet.")
 
-## 8. Gerak dan kecepatan
-- Transisi 150–200ms, hanya `transform` dan `opacity`.
-- Skeleton, bukan spinner layar penuh.
-- Tanpa animasi latar, 3D, atau gambar dekoratif.
-- Hormati `prefers-reduced-motion`.
+## 8. Motion and speed
+- Transitions 150–200ms, animating `transform` and `opacity` only.
+- Skeletons instead of full-screen spinners.
+- No background animations, 3D, or decorative images.
+- Respect `prefers-reduced-motion`.
 
-## 9. Kenyamanan dan aksesibilitas
-- Target sentuh minimal 44px.
-- Fokus keyboard terlihat (outline `--green-light` 2px).
-- Perhatikan safe area iPhone (`env(safe-area-inset-bottom)`).
-- Hanya tema gelap.
+## 9. Comfort and accessibility
+- Minimum touch target: 44px.
+- Visible keyboard focus (`--green-light` 2px outline).
+- Respect iPhone safe area (`env(safe-area-inset-bottom)`).
+- Dark theme only.
 
-## 10. Pulau laptop (Tauri)
+## 10. Desktop island (Tauri)
 
-| Keadaan | Ukuran kira-kira | Isi |
+| State | Approximate size | Contents |
 |---|---|---|
-| Diam | 260 × 36 | titik hijau, judul, jam |
-| Melebar | 380 × 140 | judul, jam, mic, Kerjakan, Selesai |
-| Terlewat | 260 × 36 | titik dan tepi `--warning`, berdenyut 3 kali lalu diam |
+| Idle | 260 × 36 | green dot, title, time |
+| Expanded | 380 × 140 | title, time, mic, Start, Done |
+| Missed | 260 × 36 | `--warning` dot and border, pulses 3 times then settles |
 
-Bentuk kapsul, latar `--bg`, border 1px, menempel 8px dari atas. Esc atau klik di luar menutup.
+Pill shape, `--bg` background, 1px border, anchored 8px from the top edge. Esc or clicking outside closes it.
 
 ## 11. PWA
-`display: standalone`, `background_color` dan `theme_color`: `#010911`, ikon 192px, 512px, dan maskable.
+`display: standalone`, `background_color` and `theme_color`: `#010911`, icons at 192px, 512px, and maskable.
