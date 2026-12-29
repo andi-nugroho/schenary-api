@@ -1,9 +1,9 @@
-# Migrasi Database — Schenary (Supabase Postgres)
+# Database Migration — Schenary (Supabase Postgres)
 
-## Cara pakai
-1. Supabase → Authentication: buat satu akun (email + password), lalu **matikan pendaftaran baru**.
-2. Jalankan SQL di bawah lewat SQL Editor, atau simpan sebagai `supabase/migrations/0001_init.sql` lalu `supabase db push`.
-3. Salin UUID akunmu ke env backend `OWNER_USER_ID`.
+## How to apply
+1. Supabase → Authentication: create a single account (email + password), then **disable new sign-ups**.
+2. Run the SQL below via the SQL Editor, or save it as `supabase/migrations/0001_init.sql` and run `supabase db push`.
+3. Copy your account UUID into the backend env variable `OWNER_USER_ID`.
 
 ## 0001_init.sql
 
@@ -27,16 +27,16 @@ create table settings (
   default_duration int  not null default 60 check (default_duration > 0),
   buffer_min       int  not null default 10 check (buffer_min >= 0),
   voice_name       text not null default 'id-ID-GadisNeural',
-  voice_rate       smallint not null default 40 check (voice_rate between -50 and 100), -- persen
-  voice_pitch      smallint not null default 50 check (voice_pitch between -50 and 50), -- persen
+  voice_rate       smallint not null default 40 check (voice_rate between -50 and 100), -- percent
+  voice_pitch      smallint not null default 50 check (voice_pitch between -50 and 50), -- percent
   updated_at       timestamptz not null default now()
 );
 
--- hari dan jam kerja (boleh beberapa rentang per hari)
+-- working days and hours (multiple ranges allowed per day)
 create table work_hours (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references auth.users(id) on delete cascade,
-  weekday    smallint not null check (weekday between 1 and 7), -- 1 = Senin
+  weekday    smallint not null check (weekday between 1 and 7), -- 1 = Monday
   start_time time not null,
   end_time   time not null,
   check (end_time > start_time),
@@ -47,12 +47,12 @@ create table work_hours (
   )
 );
 
--- jam sibuk rutin (kuliah, rapat)
+-- recurring busy times (classes, meetings)
 create table busy_times (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references auth.users(id) on delete cascade,
   label      text not null,
-  weekday    smallint not null check (weekday between 1 and 7), -- 1 = Senin
+  weekday    smallint not null check (weekday between 1 and 7), -- 1 = Monday
   start_time time not null,
   end_time   time not null,
   check (end_time > start_time)
@@ -66,7 +66,7 @@ create table tasks (
   notes        text,
   due_at       timestamptz,
   duration_min int not null default 60 check (duration_min > 0),
-  priority     smallint not null default 2 check (priority between 1 and 3), -- 1 tertinggi
+  priority     smallint not null default 2 check (priority between 1 and 3), -- 1 highest
   status       task_status not null default 'active',
   miss_count   int not null default 0,
   completed_at timestamptz,
@@ -86,7 +86,7 @@ create table schedule_blocks (
   snooze_count smallint not null default 0 check (snooze_count between 0 and 2),
   created_at   timestamptz not null default now(),
   check (ends_at > starts_at),
-  -- dua blok aktif tidak boleh bentrok
+  -- two active blocks cannot overlap
   constraint no_overlap exclude using gist (
     user_id with =,
     tstzrange(starts_at, ends_at) with &&
@@ -104,7 +104,7 @@ create table messages (
 );
 create index messages_recent_idx on messages (user_id, created_at desc);
 
--- pertanyaan yang menunggu jawaban
+-- questions waiting for an answer
 create table clarifications (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references auth.users(id) on delete cascade,
@@ -159,7 +159,7 @@ create trigger tasks_touch    before update on tasks
 create trigger settings_touch before update on settings
   for each row execute function touch_updated_at();
 
--- batalkan notifikasi begitu blok tidak lagi menunggu
+-- cancel pending notifications as soon as a block is no longer planned
 create function cancel_block_notifications() returns trigger
 language plpgsql set search_path = '' as $$
 begin
@@ -172,7 +172,7 @@ end $$;
 create trigger blocks_cancel_notif after update of status on schedule_blocks
   for each row execute function cancel_block_notifications();
 
--- RLS: tiap pengguna hanya melihat datanya sendiri
+-- RLS: each user can only access their own rows
 do $$
 declare t text;
 begin
@@ -188,10 +188,10 @@ begin
 end $$;
 ```
 
-## Catatan untuk backend Rust
-- Koneksi langsung Postgres (sqlx) dengan peran pemilik **melewati RLS**. Jadi setiap query wajib memfilter `user_id`.
-- Frontend hanya memakai Supabase untuk login; data diambil lewat API Rust.
-- Worker notifikasi mengambil antrean dengan aman:
+## Notes for the Rust backend
+- A direct Postgres connection (`sqlx`) with the owner role **bypasses RLS**. Every query must therefore explicitly filter by `user_id`.
+- The frontend only uses Supabase for authentication; all data is fetched through the Rust API.
+- The notification worker safely claims queued jobs with:
 
 ```sql
 select id, block_id, level from notifications
@@ -201,10 +201,10 @@ for update skip locked
 limit 20;
 ```
 
-- VN tidak disimpan, jadi tidak perlu Supabase Storage.
-- `pgvector` tidak dipakai di v1: untuk satu pengguna, `pg_trgm` ditambah daftar tugas aktif di prompt sudah cukup untuk mendeteksi duplikat.
+- Voice notes are not stored, so Supabase Storage is not needed.
+- `pgvector` is not used in v1: for a single user, `pg_trgm` plus the active task list in the prompt is sufficient to detect duplicates.
 
-## Rollback (menghapus semua data Schenary)
+## Rollback (deletes all Schenary data)
 
 ```sql
 drop table if exists ai_usage, push_subscriptions, notifications, clarifications,

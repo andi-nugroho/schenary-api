@@ -1,109 +1,109 @@
-# Progres
+# Progress
 
-| Tahap | Isi | Status |
+| Stage | Scope | Status |
 |---|---|---|
-| 1 | Database, login, CRUD tugas, teks ke AI ke tugas | Kode selesai, menunggu uji dengan login dan DeepSeek asli |
-| 2 | Scheduler, layar Hari Ini, Jadwal, Atur, dan pengaturan awal | Kode dan tes otomatis selesai, menunggu uji dengan login dan DeepSeek asli |
-| 3 | VN dan jawaban suara | Kode dan tes otomatis selesai, menunggu uji dengan suara dan Azure asli |
-| 4 | PWA, push, reschedule, notifikasi bertingkat, SSE, Docker, panduan deploy | Kode dan tes otomatis selesai, menunggu deploy dan uji di HP |
-| 5 | Kecepatan dan biaya | Kode dan tes otomatis selesai, biaya asli menunggu pemakaian DeepSeek |
-| 6 | Pulau Tauri | Kode dan tes otomatis selesai, menunggu alamat web asli dan uji harian |
+| 1 | Database, login, task CRUD, text to AI to tasks | Code complete, pending testing with real login and DeepSeek |
+| 2 | Scheduler, Today, Schedule, Settings screens, and onboarding | Code and automated tests complete, pending testing with real login and DeepSeek |
+| 3 | Voice notes (VN) and spoken replies | Code and automated tests complete, pending testing with real voice and Azure |
+| 4 | PWA, push, rescheduling, escalating notifications, SSE, Docker, deploy guide | Code and automated tests complete, pending deployment and phone testing |
+| 5 | Speed and cost | Code and automated tests complete, real cost awaiting DeepSeek usage |
+| 6 | Tauri desktop island | Code and automated tests complete, pending live web URL and daily testing |
 
-Semua tahap sudah ditulis. Berikutnya: uji harian dengan akun, suara, dan HP asli, lalu deploy.
+All stages are written. Next: daily testing with a real account, voice, and phone, then deploy.
 
-## Catatan tahap 1
+## Stage 1 notes
 
-- Migrasi `0001_init.sql` diterapkan ke proyek Supabase Singapura (`ap-southeast-1`) pada 23 Desember 2026. Proyek lama di `eu-west-1` tidak dipakai lagi.
+- Migration `0001_init.sql` was applied to the Singapore Supabase project (`ap-southeast-1`) on December 23, 2026. The old project in `eu-west-1` is no longer used.
 
-## Catatan tahap 2
+## Stage 2 notes
 
-- Tes: 53 tes unit, 19 tes integrasi (Postgres lokal dan Supabase asli), 27 langkah di Edge dengan login dan AI tiruan pada lebar 320, 380, 768, dan 1366 px.
-- Endpoint tambahan di luar tabel PRD: `POST /v1/tasks/{id}/schedule`, untuk menjalankan pilihan di F6.5.
-- `PATCH /v1/tasks/{id}` sekarang membalas jawaban berisi kalimat dan jadwal, bukan hanya tugas.
+- Tests: 53 unit tests, 19 integration tests (local Postgres and live Supabase), 27 steps in Edge with mocked login and AI at widths 320, 380, 768, and 1366 px.
+- Additional endpoint outside the PRD table: `POST /v1/tasks/{id}/schedule`, to execute the option from F6.5.
+- `PATCH /v1/tasks/{id}` now returns an answer containing the reply text and schedule, not just the task.
 
-## Catatan tahap 3
+## Stage 3 notes
 
-- Tes: 63 tes unit, 32 tes integrasi, 12 langkah browser dengan mikrofon dan Azure tiruan. Kunci dan wilayah Azure asli sudah dicek lewat daftar suara, tanpa memakai kuota.
-- Tes integrasi lokal kadang gagal di putaran pertama (server tiruan tidak terjawab, waktunya 20 detik, bukan 10), lalu lolos di putaran berikutnya. Dugaan: pemindai antivirus. Belum terbukti.
-- API butuh `ffmpeg` di komputer yang menjalankannya. Image Docker sudah memasangnya.
-- `POST /v1/messages/voice` membalas `heard` (teks yang terdengar) bersama jawaban. Kalau AI gagal, `heard` tetap dikirim supaya tidak perlu merekam ulang.
-- Tombol Perbaiki menghapus tugas baru dari VN itu, lalu mengirim teks yang sudah diperbaiki.
-- Cache suara ada di memori API, 64 kalimat terakhir, dan hilang saat API dinyalakan ulang.
+- Tests: 63 unit tests, 32 integration tests, 12 browser steps with mocked microphone and Azure. The real Azure key and region were checked via the voice list endpoint without consuming quota.
+- Local integration tests occasionally fail on the first run (mock server does not respond; timeout is 20 seconds instead of 10), then pass on the next run. Suspected cause: antivirus scanner. Not yet confirmed.
+- The API requires `ffmpeg` on the machine running it. The Docker image already installs it.
+- `POST /v1/messages/voice` returns `heard` (the recognized text) alongside the answer. If the AI call fails, `heard` is still returned so there is no need to re-record.
+- The **Fix** (*Perbaiki*) button deletes new tasks created from that VN, then sends the corrected text.
+- The voice cache lives in API memory for the last 64 sentences and is cleared when the API restarts.
 
-## Catatan tahap 4
+## Stage 4 notes
 
-- Tes: 61 tes unit, 25 tes integrasi, 27 langkah browser tahap 2, dan 9 langkah browser tahap 4. Tes yang butuh database juga lolos di Supabase asli.
-- Push asli terbukti sampai ke Edge lewat layanan Microsoft dengan kunci tes. Android dan iPhone belum dicoba.
-- Enkripsi push ditulis sendiri di `api/src/push.rs` karena crate `web-push` di PRD butuh OpenSSL. Hasilnya dicocokkan dengan contoh resmi RFC 8291.
-- Pengingat yang jatuh di jam tenang digeser ke akhir jam tenang, atau dilewati kalau jadwalnya sudah lewat.
-- API dipasang lewat Coolify memakai image buatan GitHub Actions (`.github/workflows/api.yml`). `docker-compose.yml` tetap ada untuk menjalankan tanpa Coolify.
-- Langkah deploy ada di `docs/Panduan Deploy.md`.
+- Tests: 61 unit tests, 25 integration tests, 27 Stage 2 browser steps, and 9 Stage 4 browser steps. Tests requiring a database also passed on live Supabase.
+- Real push delivery was verified in Edge via Microsoft's push service using test keys. Android and iPhone have not been tested yet.
+- Push encryption is hand-written in `api/src/push.rs` because the `web-push` crate mentioned in the PRD requires OpenSSL. Output was verified against the official RFC 8291 test vectors.
+- Reminders falling inside quiet hours are shifted to the end of quiet hours, or skipped if the scheduled block has already passed.
+- The API is deployed via Coolify using the image built by GitHub Actions (`.github/workflows/api.yml`). `docker-compose.yml` remains available for running without Coolify.
+- Deployment steps are in `docs/PANDUAN-DEPLOY.md`.
 
-## Catatan tahap 5
+## Stage 5 notes
 
-- JS awal (skrip di HTML, gzip) turun dari 180 KB ke 150 KB. Pustaka login dimuat hanya saat login atau sesi perlu diperbarui.
-- Diukur di Edge dengan 4G lambat dan CPU 4x lebih pelan, server di laptop: kunjungan ulang sekitar 0,5 detik (target 1,5), kunjungan pertama sekitar 2,2 detik.
-- Satu pesan lewat AI memakai sekitar 14 kueri. Dari laptop ke Supabase Singapura satu kueri sekitar 27 ms, jadi bagian database sekitar 0,4 detik. Waktu DeepSeek dan Azure asli belum diukur.
-- `GET /v1/usage` membaca `ai_usage` dan sisa saldo DeepSeek (`/user/balance`, diingat 10 menit). Hanya saldo USD yang dibaca.
-- Peringatan muncul saat biaya tercatat mencapai 75% dari biaya tercatat ditambah sisa saldo. Pemakaian kunci DeepSeek di luar Schenary tidak ikut tercatat.
-- Harga DeepSeek di `api/src/ai/cost.rs` dicocokkan dengan dokumentasi resmi pada 24 Desember 2026. Libur Tiongkok tetap dihitung sebagai jam peak.
+- Initial JS (scripts in HTML, gzipped) dropped from 180 KB to 150 KB. The auth library is loaded only when logging in or when the session needs refreshing.
+- Measured in Edge under slow 4G and 4x CPU throttling with the server on a laptop: repeat visits ~0.5 s (target 1.5 s), first visit ~2.2 s.
+- One AI-routed message runs ~14 queries. From the laptop to Singapore Supabase, one query takes ~27 ms, so the database portion is ~0.4 s. Real DeepSeek and Azure latencies have not been measured yet.
+- `GET /v1/usage` reads `ai_usage` and the remaining DeepSeek balance (`/user/balance`, cached for 10 minutes). Only the USD balance is read.
+- A warning appears when recorded cost reaches 75% of recorded cost plus remaining balance. Usage of the DeepSeek key outside Schenary is not tracked.
+- DeepSeek pricing in `api/src/ai/cost.rs` was verified against official documentation on December 24, 2026. Chinese public holidays are still counted as peak hours.
 
-## Catatan tahap 6
+## Stage 6 notes
 
-- Aplikasi ada di `desktop/`, halamannya `/island` di web.
-- Tes: 11 langkah di aplikasi Windows yang berjalan (ukuran, posisi, login, tombol, notifikasi, izin, satu jendela), ditambah klik mouse asli untuk buka, klik di luar, dan Esc.
-- Perombakan 23 Desember 2026: input teks dan VN, tombol ikon, bisa dilipat ke tepi atas. Halamannya lolos 15 langkah di browser, tetapi aplikasi Windows dengan ukuran dan izin mikrofon baru belum dibangun dan belum diuji.
-- Versi 0.1.1 (24 Desember 2026): tombol **Lihat jadwal** membuka daftar **Hari ini** dan **Besok**. Lolos 23 langkah di browser dengan data tiruan. Terpasang di laptop, tetapi belum dicoba dengan akun asli.
-- Baris jadwal di pulau bisa dipilih, lalu dikerjakan, diselesaikan, atau ditunda tanpa menutup daftar. Jadwal lama yang terlewat tidak ditampilkan lagi. Lolos 11 langkah di browser dengan data tiruan.
-- Saat teks lebih dari satu baris, pulau memakai bentuk yang lebih tinggi. Kolomnya tampil paling banyak 3 baris, sisanya digulir. Lolos 8 langkah di browser.
-- Alamat web ditanam saat build lewat `SCHENARY_WEB_URL`, jadi installer dibuat ulang setelah web punya alamat tetap.
-- Pulau menyala bersama Windows. Pendaftarannya ditulis installer lewat `desktop/installer.nsh`, dan dihapus oleh uninstaller bawaan Tauri.
-- Installer disajikan web dari `web/public/unduh/Schenary.exe`, dengan tombol unduh di **Atur** yang hanya tampil di Windows.
+- The app lives in `desktop/`, and its page is `/island` in the web app.
+- Tests: 11 steps in the running Windows app (size, position, login, buttons, notifications, permissions, single instance), plus real mouse clicks for opening, clicking outside, and pressing Esc.
+- December 23, 2026 overhaul: text and VN input, icon buttons, can tuck to the top edge. The web page passed 15 browser steps, but the Windows app with the new sizes and microphone permissions has not been built or tested yet.
+- Version 0.1.1 (December 24, 2026): the **View schedule** (*Lihat jadwal*) button opens the **Today** and **Tomorrow** list. Passed 23 browser steps with mock data. Installed on the laptop, but not yet tested with a real account.
+- Schedule rows in the island can be selected, then started, completed, or snoozed without closing the list. Old missed blocks are no longer shown. Passed 11 browser steps with mock data.
+- When text wraps to more than one line, the island switches to a taller shape. The input shows up to 3 lines, and the rest scrolls. Passed 8 browser steps.
+- The web URL is baked in at build time via `SCHENARY_WEB_URL`, so the installer must be rebuilt once the web app has a permanent URL.
+- The island launches automatically with Windows. The entry is written by the installer via `desktop/installer.nsh` and removed by Tauri's built-in uninstaller.
+- The installer is served by the web app from `web/public/unduh/Schenary.exe`, with a download button in **Settings** that is shown only on Windows.
 
-## Rutinitas (24 Desember 2026)
+## Routines (December 24, 2026)
 
-- Tugas berulang per hari, diatur di **Tugas** lalu **Rutinitas**, atau lewat teks dan VN. Tidak ada di PRD.
-- Tiap rutinitas membuat tugas biasa untuk hari ini sampai 6 hari ke depan. Worker menambah hari baru dan melepas hari yang sudah lewat.
-- AI sekarang menerima jadwal tiap tugas, supaya "undur sejam" bisa dihitung.
-- Migrasi `0002_routines.sql` diterapkan ke Supabase asli pada 24 Desember 2026.
-- Tes: 69 tes unit, 40 tes integrasi, 11 langkah browser rutinitas, dan 23 langkah browser pulau. Semuanya di Postgres lokal dengan AI dan suara tiruan.
+- Recurring daily tasks managed under **Tasks** → **Routines**, or via text and VN. Not in the original PRD.
+- Each routine creates ordinary tasks from today through 6 days ahead. The worker adds new days and cleans up past ones.
+- The AI now receives each task's scheduled time so requests like "undur sejam" ("push back an hour") can be calculated.
+- Migration `0002_routines.sql` was applied to live Supabase on December 24, 2026.
+- Tests: 69 unit tests, 40 integration tests, 11 routine browser steps, and 23 island browser steps. All run against local Postgres with mocked AI and speech.
 
-## Aturan penempatan baru (24 Desember 2026)
+## New placement rules (December 24, 2026)
 
-- Tugas baru ditempatkan mulai besok sampai H-3 sebelum deadline. Kalau tidak muat, hari ini dipakai dan jadwal lain yang longgar digeser. Jawabannya menyebut apa saja yang digeser.
-- Jadwal terlewat dipindah pada putaran worker berikutnya (paling lama sekitar 15 detik) dan tidak tampil lagi di jam lamanya. Kuning hanya di hari deadline.
-- Daftar jadwal di pulau bisa digeser ke tanggal mana pun dengan panah. Menekan nama harinya kembali ke hari ini. Mengklik baris yang sudah terpilih membuka form ubah.
-- Jadwal bisa diubah dari pulau lewat **Ubah**, memakai form yang sama dengan web.
-- Kolom tanggal dan jam dibatasi selebar layarnya. Lolos di Edge pada lebar 320 sampai 1280 px. Safari di iPhone belum dicoba.
-- Tes: 74 tes unit, 41 tes integrasi, dan 14 langkah browser baru. Tes browser lama untuk tugas, jadwal, suara, pengingat, rutinitas, dan pulau juga lolos.
-- Belum diuji: aplikasi pulau di Windows dengan form baru, dan DeepSeek asli dengan instruksi "kerjakan hari ini".
+- New tasks are placed starting tomorrow up to H-3 (3 days) before the deadline. If they do not fit, today is used and other flexible blocks are shifted. The reply mentions what was shifted.
+- Missed blocks are rescheduled on the next worker tick (at most ~15 seconds) and no longer appear at their old time. Yellow only appears on the deadline day.
+- The schedule list in the island can navigate to any date with arrows. Clicking the day name jumps back to today. Clicking an already-selected row opens the edit form.
+- Scheduled blocks can be edited from the island via **Edit** (*Ubah*), using the same form as the web app.
+- Date and time fields are constrained to the screen width. Passed in Edge at widths from 320 to 1280 px. Safari on iPhone has not been tested yet.
+- Tests: 74 unit tests, 41 integration tests, and 14 new browser steps. Existing browser tests for tasks, schedule, voice, reminders, routines, and the island also passed.
+- Not yet tested: the island app on Windows with the new form, and live DeepSeek with the "kerjakan hari ini" ("do it today") instruction.
 
-## Perlu diperhatikan
+## Notes
 
-- Satu perjalanan bolak-balik ke database dari Indonesia sekitar 40 ms.
+- One database round-trip from Indonesia takes around 40 ms.
 
-## Perbaikan pesan yang selalu gagal (25 Desember 2026)
+## Fix for permanently failing messages (December 25, 2026)
 
-- Permintaan rutinitas bulanan membuat pertanyaan tertunda yang tidak sah, lalu semua pesan sesudahnya ikut ditolak. Sekarang pertanyaan seperti itu ditutup dan pesannya dibaca ulang.
-- Kegagalan AI dan suara memakai kode 503, supaya pesan aslinya tidak diganti Cloudflare.
+- A monthly routine request created an invalid pending clarification, causing all subsequent messages to be rejected too. Invalid pending clarifications are now closed and the message is re-parsed.
+- AI and speech failures return status code `503` so Cloudflare does not replace the original error message.
 
-## Rutinitas bulanan dan suara baru (25 Desember 2026)
+## Monthly routines and new voice (December 25, 2026)
 
-- Rutinitas bisa bulanan, lewat pesan, VN, dan form. Tanpa jam berarti mulai 09.00.
-- Suara balasan memakai Gadis HD dengan kecepatan -10%. Kalimatnya dibuat santai dan jamnya dibaca lisan.
-- Skema: `supabase/migrations/0003_monthly_routines_and_voice.sql`.
-- Belum diuji: DeepSeek asli untuk rutinitas bulanan, dan apakah suara HD masuk jatah gratis Azure.
+- Routines can now be monthly, via message, VN, and form. Without a specified time, they start at 09:00.
+- Reply voice uses Gadis HD at `-10%` speed. Replies are phrased casually and times are formatted for spoken reading.
+- Schema: `supabase/migrations/0003_monthly_routines_and_voice.sql`.
+- Not yet tested: live DeepSeek for monthly routines, and whether the HD voice counts under Azure's free tier.
 
-CI/CD: setiap push ke `main` yang mengubah `api` memasang API sendiri lewat langkah `deploy` di `.github/workflows/api.yml`. Token Coolify hangus sekitar 25 Desember 2027.
+CI/CD: every push to `main` that modifies `api` deploys the API automatically via the `deploy` step in `.github/workflows/api.yml`. The Coolify token expires around December 25, 2027.
 
-## Jam aktif, tanggal mulai, dan zona waktu (29 Desember 2026)
+## Active hours, start dates, and timezone (December 29, 2026)
 
-- Jam aktif bisa lewat tengah malam, misalnya 13.00 sampai 01.00. Di luar itu semua jadwal ditolak.
-- Tugas punya tanggal mulai yang terpisah dari deadline, bisa diisi lewat pesan, VN, dan form.
-- Rutinitas punya pilihan Harian, Mingguan, dan Bulanan.
-- Pulau punya panel Rutinitas dan Atur, dan form tugasnya memuat tanggal mulai.
-- Tugas dengan deadline 23.59 tidak lagi disebut terlewat sejak pukul 00.00 hari itu.
-- Zona waktu mengikuti perangkat, misalnya WIB ke WITA.
-- Skema: `supabase/migrations/0004_active_hours_and_start_dates.sql`, diterapkan ke Supabase asli pada 29 Desember 2026.
-- Tes: 92 tes unit, 48 tes integrasi, dan 16 langkah browser baru.
-- Belum diuji: DeepSeek asli dengan instruksi baru, pulau di Windows, dan pindah zona di HP sungguhan.
+- Active hours can span midnight, for example 13:00 to 01:00. Any schedule outside them is rejected.
+- Tasks have a start date (`starts_on`) separate from the deadline, configurable via message, VN, and form.
+- Routines support Daily, Weekly, and Monthly options.
+- The island now includes Routines and Settings panels, and its task form includes the start date.
+- Tasks with a 23:59 deadline are no longer marked overdue starting at 00:00 on that day.
+- Timezone follows the device, e.g., WIB to WITA.
+- Schema: `supabase/migrations/0004_active_hours_and_start_dates.sql`, applied to live Supabase on December 29, 2026.
+- Tests: 92 unit tests, 48 integration tests, and 16 new browser steps.
+- Not yet tested: live DeepSeek with the new instructions, the island on Windows, and timezone switching on a real phone.

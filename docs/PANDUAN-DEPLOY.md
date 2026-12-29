@@ -1,120 +1,120 @@
-# Panduan Deploy
+# Deployment Guide
 
-Semua langkah di sini dijalankan oleh pemilik. Hasil akhirnya: web di Vercel, API di server teman lewat Coolify (panel web untuk memasang aplikasi), keduanya memakai HTTPS. HTTPS wajib supaya aplikasi bisa dipasang dan notifikasi bisa aktif di HP.
+All steps here are performed by the owner. The end result: web hosted on Vercel, API hosted on a friend's server via Coolify (a web panel for deploying apps), both served over HTTPS. HTTPS is required so the PWA can be installed and notifications work on phones.
 
-Yang dibutuhkan:
+Requirements:
 
-- Akun Vercel.
-- Akun dan project di Coolify teman (`https://deploy.hafizfajar.com`).
-- Alamat API `schenary-api.docsly.space`, sudah ditambahkan di Cloudflare pada tunnel `debian13-server`.
-- Jenis prosesor server (`uname -m`). Image yang dibuat sekarang hanya untuk `x86_64`.
+- A Vercel account.
+- An account and project on the friend's Coolify instance.
+- The API hostname `schenaryapi.andidelouise.id`, already configured in Cloudflare on the `debian13-server` tunnel.
+- The server's CPU architecture (`uname -m`). The image built currently targets `x86_64` only.
 
-## 1. Web di Vercel
+## 1. Web on Vercel
 
-1. Unggah proyek ke repositori GitHub. Berkas `.env` tidak ikut karena sudah ada di `.gitignore`.
-2. Di Vercel, pilih **Add New > Project**, lalu pilih repositori itu.
-3. Isi **Root Directory** dengan `web`.
-4. Isi Environment Variables:
+1. Push the project to a GitHub repository. `.env` files are excluded because they are listed in `.gitignore`.
+2. In Vercel, select **Add New > Project**, then choose that repository.
+3. Set **Root Directory** to `web`.
+4. Add the Environment Variables:
 
-| Nama | Isi |
+| Name | Value |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | `https://schenary-api.docsly.space`, tanpa garis miring di akhir |
-| `NEXT_PUBLIC_SUPABASE_URL` | sama dengan `web/.env.local` |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | sama dengan `web/.env.local` |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | sama dengan `VAPID_PUBLIC_KEY` di `api/.env` |
+| `NEXT_PUBLIC_API_URL` | `https://schenaryapi.andidelouise.id`, without a trailing slash |
+| `NEXT_PUBLIC_SUPABASE_URL` | same as `web/.env.local` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same as `web/.env.local` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | same as `VAPID_PUBLIC_KEY` in `api/.env` |
 
-5. Tekan **Deploy**, lalu catat alamatnya, misalnya `https://schenary.vercel.app`.
+5. Click **Deploy**, then note the assigned URL (e.g.).
 
-Kalau nilai variabel diubah, web harus di-deploy ulang.
+If any environment variable changes, the web app must be redeployed.
 
-## 2. Image API
+## 2. API Docker Image
 
-GitHub Actions membuat image setiap ada perubahan di folder `api` pada branch `main`, supaya server bersama tidak terbebani kompilasi. Berkasnya `.github/workflows/api.yml`. Urutannya: lint, tes, build, coba nyalakan image, lalu simpan ke:
+GitHub Actions builds the image whenever changes land in `api/` on the `main` branch, so the shared server is not burdened with compiling. The workflow file is `.github/workflows/api.yml`. Its order is: lint, test, build, smoke-test starting the image, then push to:
 
 ```text
-ghcr.io/rafiansyah05/schenary-api:latest
+ghcr.io/:latest
 ```
 
-Setelah build pertama, pastikan package itu publik: GitHub > profil > **Packages** > `schenary-api` > **Package settings** > **Change visibility**. Image tidak berisi kunci rahasia.
+After the first build, make sure the package is public: GitHub > profile > **Packages** > `schenary-api` > **Package settings** > **Change visibility**. The image contains no secrets.
 
-## 3. Aplikasi di Coolify
+## 3. Application in Coolify
 
-1. Buka project, tekan **+ New**, pilih **Docker Image**.
-2. Isi image `ghcr.io/rafiansyah05/schenary-api` dengan tag `latest`.
-3. Isi **Ports Exposes** dengan `8080`.
-4. Di **Domains**, isi `http://schenary-api.docsly.space`. Pakai `http`, karena HTTPS sudah ditangani Cloudflare dan tunnel meneruskan ke `http://localhost:80`. Kalau diisi `https`, halaman bisa terus dialihkan tanpa henti.
-5. Di **Custom Docker Options**, isi:
+1. Open the project, click **+ New**, and choose **Docker Image**.
+2. Set the image to `ghcr.io/` with tag `latest`.
+3. Set **Ports Exposes** to `8080`.
+4. Under **Domains**, enter `http://schenaryapi.andidelouise.id`. Use `http`, because HTTPS is handled by Cloudflare and the tunnel forwards to `http://localhost:80`. Using `https` can cause an infinite redirect loop.
+5. Under **Custom Docker Options**, enter:
 
 ```text
 --cap-drop ALL --security-opt no-new-privileges:true --read-only --tmpfs /tmp:size=16m
 ```
 
-6. Batasi memori 256 MB dan CPU 0,5.
-7. Biarkan **Healthcheck** mati, karena image tidak berisi `curl`.
+6. Limit memory to 256 MB and CPU to 0.5.
+7. Leave **Healthcheck** disabled, because the image does not include `curl`.
 
-## 4. Variabel di Coolify
+## 4. Environment Variables in Coolify
 
-Isi semua nama yang ada di `api/.env`, dengan ketentuan:
+Fill in every variable listed in `api/.env`, following these rules:
 
-- `ALLOWED_ORIGIN` diisi alamat Vercel, misalnya `https://schenary.vercel.app`, tanpa garis miring di akhir.
-- `BIND_ADDR` tidak perlu diisi.
-- **Build time** disetel ke **Not available during build**.
-- **Interpolation** disetel ke **Literal**, supaya tanda `$` di password tidak berubah.
-- Tekan **Lock** setelah nilainya benar. Pemilik server secara teknis tetap bisa membaca nilainya.
+- Set `ALLOWED_ORIGIN` to the Vercel URL (e.g.), with no trailing slash.
+- `BIND_ADDR` does not need to be set.
+- Set **Build time** to **Not available during build**.
+- Set **Interpolation** to **Literal**, so `$` characters in passwords are not altered.
+- Click **Lock** after verifying the values. Note that the server administrator can still technically read them.
 
-## 5. Jalankan
+## 5. Run
 
-Tekan **Deploy**. Log harus berisi `server siap`. Tes dari laptop:
+Click **Deploy**. The logs should print `server siap`. Test from your laptop:
 
 ```bash
-curl -i https://schenary-api.docsly.space/v1/tasks
+curl -i https://schenaryapi.andidelouise.id/v1/tasks
 ```
 
-Balasan `401` berarti API tersambung dan menolak orang yang belum login.
+A `401` response means the API is reachable and rejecting unauthenticated requests.
 
-Matikan API di laptop setelah ini. Dua API yang menyala bersamaan aman untuk data, tetapi layar yang tersambung ke API berbeda tidak saling segar.
+Stop the local API on your laptop afterward. Two running API instances are safe for data integrity, but screens connected to different instances will not live-sync with each other.
 
-## 6. Pasang di HP
+## 6. Install on Phone
 
-Android: buka alamat Vercel di Chrome, login, buka **Atur**, tekan **Pasang aplikasi**. Buka aplikasinya, lalu centang **Aktif di perangkat ini** di bagian Notifikasi.
+Android: open the Vercel URL in Chrome, sign in, open **Settings** (*Atur*), and tap **Install app** (*Pasang aplikasi*). Open the installed app, then check **Active on this device** (*Aktif di perangkat ini*) under Notifications.
 
-iPhone (iOS 16.4 ke atas): buka di Safari, tekan **Bagikan**, pilih **Tambahkan ke Layar Utama**. Buka dari ikon di layar utama, login, lalu centang **Aktif di perangkat ini**.
+iPhone (iOS 16.4 or newer): open in Safari, tap **Share**, and select **Add to Home Screen**. Launch from the home screen icon, sign in, then check **Active on this device**.
 
-## 7. Pulau di laptop
+## 7. Desktop Island on Laptop
 
-Setelah web punya alamat Vercel, buat installer dari folder `desktop` di PowerShell:
+Once the web app has a Vercel URL, build the installer from the `desktop` folder in PowerShell:
 
 ```powershell
-$env:SCHENARY_WEB_URL = "https://schenary.vercel.app"
+$env:SCHENARY_WEB_URL = "https://"
 npx @tauri-apps/cli@2 build
 Copy-Item target/release/bundle/nsis/*-setup.exe ../web/public/unduh/Schenary.exe
 ```
 
-Push berkas itu, lalu unduh dari web: **Atur**, **Unduh untuk Windows**. Tombolnya hanya tampil di Windows. Untuk memperbarui, naikkan `version` di `desktop/tauri.conf.json` dan ulangi langkah di atas. Simpan hanya satu installer di folder `nsis` sebelum menyalin. Windows bisa menampilkan peringatan SmartScreen karena installer ini tidak ditandatangani.
+Push that file, then download it from the web app: **Settings** → **Download for Windows** (*Unduh untuk Windows*). The button is shown only on Windows. To update later, bump `version` in `desktop/tauri.conf.json` and repeat the steps above. Keep only one installer in the `nsis` folder before copying. Windows may show a SmartScreen warning because this installer is unsigned.
 
-Installer juga mendaftarkan pulau supaya menyala bersama Windows. Untuk mematikannya, buka **Task Manager**, tab **Startup apps**, lalu nonaktifkan **Schenary**.
+The installer also registers the island to launch with Windows. To disable startup, open **Task Manager**, go to the **Startup apps** tab, and disable **Schenary**.
 
-Pulau mengirim notifikasinya sendiri. Kalau **Aktif di perangkat ini** juga dicentang di browser laptop yang sama, pengingat muncul dua kali, jadi pilih salah satu.
+The island sends its own notifications. If **Active on this device** is also enabled in a browser on the same laptop, reminders will appear twice—pick one.
 
-## Memperbarui
+## Updating
 
-Setiap push ke `main` memasang keduanya sendiri. Web dibuat ulang oleh Vercel. API dites dan dibuat oleh GitHub Actions, lalu GitHub meminta Coolify memasangnya. API hanya dipasang ulang kalau isi folder `api` atau workflow-nya berubah.
+Every push to `main` deploys both services automatically. Vercel rebuilds the web app. GitHub Actions tests and builds the API, then asks Coolify to deploy it. The API is redeployed only when files inside `api/` or its workflow change.
 
-Persiapan sekali saja:
+One-time setup:
 
-1. Di Coolify, buka **Keys & Tokens**, **API Tokens**, lalu buat token dengan izin **deploy** saja. Kalau tersedia, batasi aksesnya ke schenary-api. Token hanya tampil sekali.
-2. Buka aplikasi schenary-api, **Webhooks**, lalu salin **Deploy Webhook**.
-3. Di repo GitHub, buka **Settings**, **Secrets and variables**, **Actions**, lalu buat dua secret: `COOLIFY_TOKEN` dan `COOLIFY_WEBHOOK`.
+1. In Coolify, go to **Keys & Tokens** → **API Tokens**, and create a token with **deploy** permission only. If available, scope it to `schenary-api`. The token is shown only once.
+2. Open the `schenary-api` application, go to **Webhooks**, and copy the **Deploy Webhook**.
+3. In the GitHub repository, go to **Settings** → **Secrets and variables** → **Actions**, and add two secrets: `COOLIFY_TOKEN` and `COOLIFY_WEBHOOK`.
 
-Kalau langkah `deploy` di tab **Actions** gagal, tekan **Redeploy** di Coolify. Perubahan skema database tetap dijalankan sendiri sebelum push.
+If the `deploy` step in the **Actions** tab fails, click **Redeploy** in Coolify. Database schema migrations must still be applied manually before pushing.
 
-## Kalau bermasalah
+## Troubleshooting
 
-| Gejala | Periksa |
+| Symptom | Check |
 |---|---|
-| Web menulis "Tidak tersambung ke server." | `ALLOWED_ORIGIN` harus sama persis dengan alamat Vercel |
-| Alamat API membalas `502` atau `No available server` | Log aplikasi di Coolify, dan **Ports Exposes** harus `8080` |
-| API mati terus | Log di Coolify menyebut nama variabel yang salah |
-| Notifikasi tidak masuk | Izin notifikasi di HP, jam tenang, dan kunci VAPID web harus sepasang dengan API |
+| Web shows "Tidak tersambung ke server." ("Not connected to server.") | `ALLOWED_ORIGIN` must match the Vercel URL exactly |
+| API URL returns `502` or `No available server` | Application logs in Coolify, and ensure **Ports Exposes** is `8080` |
+| API keeps crashing | Coolify logs will print the name of the invalid or missing env variable |
+| Notifications do not arrive | Phone notification permission, quiet hours, and matching VAPID keypair between web and API |
 
-Untuk berhenti: tekan **Stop** di Coolify. Data tetap ada di Supabase.
+To stop the service: click **Stop** in Coolify. Data remains safely stored in Supabase.
